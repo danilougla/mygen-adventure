@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mygen Adventure</title>
+<style>
+:root{--gold:#d8b4ff;--ink:#101727;--panel:rgba(10,16,30,.9)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101727;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.brand{background:var(--panel);border:1px solid #78623e;border-radius:14px;padding:9px 12px;backdrop-filter:blur(8px);max-width:70%}
+.brand b{display:block;color:var(--gold);letter-spacing:.08em;font-size:12px}.brand span{font-size:11px;color:#d6dced}
+#count{background:var(--panel);border:1px solid #78623e;border-radius:14px;padding:10px 12px;font-size:12px}
+#message{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);width:min(92%,520px);background:var(--panel);border:1px solid #a88b57;border-radius:18px;padding:16px 18px;box-shadow:0 12px 40px #0008;display:none;pointer-events:auto}
+#message h2{margin:0 0 7px;color:var(--gold);font-size:18px}#message p{margin:0 0 12px;line-height:1.45;font-size:14px;color:#edf1fa}
+button{border:0;border-radius:12px;padding:11px 16px;background:var(--gold);color:#241b11;font-weight:800;font-size:14px}
+#controls{position:fixed;bottom:18px;left:18px;display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:5px;pointer-events:auto}
+.ctrl{border:1px solid #ffffff55;background:#101a2dcc;color:white;border-radius:14px;font-size:20px;backdrop-filter:blur(8px);padding:0;touch-action:none}
+#up{grid-column:2}#left{grid-column:1;grid-row:2}#down{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
+#action{position:fixed;right:20px;bottom:35px;width:76px;height:76px;border-radius:50%;pointer-events:auto;background:#f6d78e;color:#241b11;box-shadow:0 5px 20px #0008}
+#hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);font-size:11px;color:#e8eaf2;background:#101727aa;padding:7px 10px;border-radius:20px;white-space:nowrap;pointer-events:none}
+#start{position:fixed;inset:0;background:linear-gradient(#10172799,#101727ee),url('protagonistas.png') center 28%/cover;display:flex;align-items:flex-end;justify-content:center;padding:24px}
+.startcard{width:min(100%,520px);background:#0c1425ee;border:1px solid #9a7b4b;border-radius:24px;padding:22px;text-align:center;box-shadow:0 15px 50px #0009}
+.startcard h1{font-size:clamp(28px,7vw,42px);line-height:1.05;color:var(--gold);margin:0 0 10px}.startcard p{color:#e4e8f1;line-height:1.5;font-size:14px}
+#final{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(circle,#563b78,#171127 65%)}
+.finalcard{max-width:540px;background:#111827dd;border:1px solid var(--gold);border-radius:24px;padding:26px;box-shadow:0 0 80px #f6d78e44}
+.finalcard h1{color:var(--gold);font-size:clamp(30px,8vw,48px);margin:8px 0}.finalcard p{line-height:1.65}
+@media(min-width:800px){#controls{transform:scale(1.08);transform-origin:bottom left}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="top"><div class="brand"><b>MYGEN ADVENTURE</b><span>Uma aventura feita de lembranças</span></div><div id="count">Memórias: <b id="found">0</b>/4</div></div>
+</div>
+<div id="message"><h2 id="mtitle"></h2><p id="mtext"></p><button id="close">Continuar</button></div>
+<div id="controls">
+ <button class="ctrl" id="up">▲</button><button class="ctrl" id="left">◀</button><button class="ctrl" id="down">▼</button><button class="ctrl" id="right">▶</button>
+</div>
+<button id="action">Ação</button>
+<div id="hint">Explore a praça e aproxime-se dos brilhos. Use Ação para investigar.</div>
+<div id="start"><div class="startcard"><h1>Mygen Adventure</h1><p>Uma missão misteriosa espera por você. Explore os cenários, encontre lembranças e descubra o segredo desta aventura.</p><button id="begin">Começar aventura</button></div></div>
+<div id="final"><div class="finalcard"><div style="font-size:42px">🦉 ✨ ❤️</div><h1>Feliz 1 ano e 11 meses!</h1><p>Hoje, 28 de dezembro de 2026, celebramos mais um capítulo da nossa história. Cada encontro, cada corrida, cada risada e cada pequeno momento ao seu lado fazem parte da minha história favorita.</p><p>Daqui a um mês, em 28 de janeiro de 2027, completaremos dois anos. E eu mal posso esperar por tudo o que ainda vamos viver juntos.</p><p>Eu te amo, Mygen. Obrigado por caminhar comigo. Que a nossa aventura nunca termine. ❤️</p><button onclick="location.reload()">Reviver a jornada</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x101a2b);scene.fog=new THREE.Fog(0x101a2b,18,42);
+const camera=new THREE.OrthographicCamera(-11,11,8,-8,.1,100);camera.position.set(0,22,18);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb9d7ff,0x293044,2));
+const moon=new THREE.DirectionalLight(0xffdca2,2.2);moon.position.set(-8,15,8);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+function box(x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+const ground=box(0,-.35,0,42,.6,34,mat(0x344b45)); 
+// paving
+for(let x=-18;x<=18;x+=2)for(let z=-14;z<=14;z+=2)box(x,-.02,z,1.92,.04,1.92,mat(((x+z)%4===0)?0x777d80:0x626d72));
+const plaza=box(0,.04,0,10,.08,8,mat(0x8a8580));plaza.position.y=.05;
+// paths
+box(0,.07,7,3,.1,12,mat(0xaaa19a));box(0,.07,-7,3,.1,12,mat(0xaaa19a));
+const church=mat(0xd7c8ac),roof=mat(0x6b5260),dark=mat(0x293246);
+box(0,2,-13,7,4,3,church);box(0,4.6,-13,7.5,1,3.5,roof);box(0,5.8,-13,2,3,2,church);box(0,7.7,-13,2.3,.5,2.3,roof);
+box(0,8.7,-13,.22,1.4,.22,mat(0xf2d18a));box(0,9.2,-13,.9,.18,.18,mat(0xf2d18a));
+for(let x of [-2,0,2]){box(x,1.5,-11.45,.7,1.6,.12,dark)}
+// trees and lamps
+function tree(x,z){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,8),mat(0x59402d));trunk.position.set(x,.7,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.25,12,10),mat(0x315d4b));crown.position.set(x,2,z);crown.castShadow=true;scene.add(crown)}
+for(const p of [[-8,-8],[8,-8],[-9,5],[9,5],[-14,0],[14,0]])tree(...p);
+function lamp(x,z){box(x,1.5,z,.12,3,.12,mat(0x303744));const l=new THREE.PointLight(0xffc978,2.2,7);l.position.set(x,3,z);scene.add(l);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshBasicMaterial({color:0xffdf9a}));bulb.position.copy(l.position);scene.add(bulb)}
+for(const p of [[-5,2],[5,2],[-7,-5],[7,-5]])lamp(...p);
+// pequenos detalhes pessoais do casal: pizza margherita, roxo e música compartilhada
+const purpleToken = new THREE.Mesh(new THREE.DodecahedronGeometry(.34), new THREE.MeshStandardMaterial({color:0x9b59d0,emissive:0x32104f,emissiveIntensity:.8}));
+purpleToken.position.set(-3,.8,4); purpleToken.castShadow=true; scene.add(purpleToken);
+const pizzaToken = new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.12,24), new THREE.MeshStandardMaterial({color:0xd9a34b}));
+pizzaToken.position.set(3,.75,4); pizzaToken.rotation.x=.15; scene.add(pizzaToken);
+// fountain
+const fbase=new THREE.Mesh(new THREE.CylinderGeometry(2,2.2,.45,32),mat(0x7b8990));fbase.position.set(0,.28,0);fbase.receiveShadow=true;scene.add(fbase);
+const water=new THREE.Mesh(new THREE.CylinderGeometry(1.75,1.75,.12,32),new THREE.MeshStandardMaterial({color:0x4b9bb4,metalness:.3,roughness:.2}));water.position.set(0,.55,0);scene.add(water);
+const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,1.4,12),mat(0xb6a99b));pillar.position.set(0,1.25,0);scene.add(pillar);
+const memories=[
+ {pos:new THREE.Vector3(-7,.6,-5),title:'A primeira conexão',text:'Julho de 2024. Tudo começou no Instagram, com uma conversa pela internet. Uma história inteira pode nascer de uma simples mensagem.'},
+ {pos:new THREE.Vector3(7,.6,-4),title:'Quando a tela virou realidade',text:'Réveillon 2024/2025. Praça da Matriz, em Angatuba. Foi o primeiro encontro pessoalmente: o lugar onde a conexão virtual ganhou presença e lembranças.'},
+ {pos:new THREE.Vector3(-6,.6,7),title:'Um momento a dois',text:'Depois da academia, vocês ficaram conversando no carro. Mais um capítulo importante, longe da pressa e perto um do outro. Algumas lembranças especiais acontecem nos momentos mais simples.'},
+ {pos:new THREE.Vector3(0,.7,11),title:'A escolha de caminhar juntos',text:'28 de janeiro de 2025. No terceiro encontro, vocês começaram a namorar. Esta é a última lembrança: não foi apenas o começo de um namoro, foi o começo de uma aventura a dois.'}
+];
+const gems=[];
+for(let i=0;i<memories.length;i++){const g=new THREE.Group();const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.48),new THREE.MeshStandardMaterial({color:0xffd477,emissive:0x8c4b08,emissiveIntensity:1.2,metalness:.3,roughness:.2}));gem.position.y=.9;g.add(gem);const halo=new THREE.Mesh(new THREE.TorusGeometry(.68,.045,8,32),new THREE.MeshBasicMaterial({color:0xffe4a3}));halo.rotation.x=Math.PI/2;halo.position.y=.9;g.add(halo);g.position.copy(memories[i].pos);scene.add(g);gems.push(g)}
+// two stylized 3D runner avatars
+function makeAvatar(shirt,accent,owl=false,glasses=false){const g=new THREE.Group();const skin=mat(0xd99c78),hair=mat(0x211b1b),pants=mat(0x202735),shoe=mat(0xe9e9e9);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.72,4,8),mat(shirt));torso.position.y=1.35;torso.castShadow=true;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.43,16,14),skin);head.position.y=2.15;head.scale.set(.88,1.05,.85);head.castShadow=true;g.add(head);
+ const haircap=new THREE.Mesh(new THREE.SphereGeometry(.45,16,10,0,Math.PI*2,0,Math.PI*.55),hair);haircap.position.set(0,2.34,0);g.add(haircap);
+ if(glasses){for(let x of [-.19,.19]){const lens=new THREE.Mesh(new THREE.TorusGeometry(.14,.025,8,20),mat(0x242b35));lens.position.set(x,2.15,.36);g.add(lens)}const bridge=box(0,2.15,.37,.12,.035,.035,mat(0x242b35));g.remove(bridge);g.add(bridge)}
+ if(owl){const emblem=new THREE.Mesh(new THREE.CircleGeometry(.23,24),mat(0xd8c39a));emblem.position.set(0,1.45,.405);g.add(emblem);for(let x of [-.09,.09]){const eye=new THREE.Mesh(new THREE.CircleGeometry(.045,16),mat(0x24202a));eye.position.set(x,1.48,.42);g.add(eye)}}
+ else{const badge=new THREE.Mesh(new THREE.CircleGeometry(.22,24),mat(0x6d4b91));badge.position.set(0,1.45,.405);g.add(badge);const meme=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),mat(0xe6b69a));meme.position.set(0,1.46,.45);g.add(meme)}
+ const legs=[];for(let x of [-.19,.19]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,3,6),pants);leg.position.set(x,.55,0);g.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.42),shoe);foot.position.set(x,.16,.1);g.add(foot);legs.push(leg)}
+ for(let x of [-.52,.52]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.55,3,6),skin);arm.position.set(x,1.42,0);arm.rotation.z=x<0?-.18:.18;g.add(arm)}
+ const pack=new THREE.Mesh(new THREE.BoxGeometry(.62,.75,.22),mat(accent));pack.position.set(0,1.35,-.34);g.add(pack);
+ g.userData.legs=legs;return g}
+const player=makeAvatar(0x222b38,0x4a303d,true,false);player.position.set(-1,0,10);scene.add(player);
+const buddy=makeAvatar(0x3b354d,0x6b4b91,false,true);buddy.position.set(-2.3,0,10.4);scene.add(buddy);
+let found=0,started=false,near=null,keys={},messageOpen=false;
+const foundEl=document.getElementById('found'),msg=document.getElementById('message');
+function show(title,text){document.getElementById('mtitle').textContent=title;document.getElementById('mtext').textContent=text;msg.style.display='block';messageOpen=true}
+document.getElementById('close').onclick=()=>{msg.style.display='none';messageOpen=false};
+document.getElementById('begin').onclick=()=>{document.getElementById('start').style.display='none';started=true;show('A missão começou','Explore a praça. As quatro luzes douradas guardam fragmentos de uma história. Aproxime-se delas e toque em Ação.');};
+const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+for(const [id,d] of Object.entries(dirs)){const el=document.getElementById(id);const on=e=>{e.preventDefault();keys[id]=true};const off=e=>{e.preventDefault();keys[id]=false};el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off)}
+addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')keys.up=true;if(e.key==='ArrowDown'||e.key==='s')keys.down=true;if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true;if(e.key===' '||e.key==='Enter')interact()});
+addEventListener('keyup',e=>{if(['ArrowUp','w'].includes(e.key))keys.up=false;if(['ArrowDown','s'].includes(e.key))keys.down=false;if(['ArrowLeft','a'].includes(e.key))keys.left=false;if(['ArrowRight','d'].includes(e.key))keys.right=false});
+function interact(){if(!started||messageOpen)return;if(near!==null){const m=memories[near];if(!gems[near].userData.got){gems[near].userData.got=true;gems[near].visible=false;found++;foundEl.textContent=found;show(m.title,m.text);if(found===4){setTimeout(()=>{document.getElementById('final').style.display='flex'},900)}}else show('A lembrança já foi encontrada','Você já guardou este fragmento da história. Continue explorando.')}else show('Ainda não há pistas por perto','Caminhe pela praça e procure os brilhos dourados.')}
+document.getElementById('action').onclick=interact;
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);for(let i=0;i<gems.length;i++){if(!gems[i].userData.got){gems[i].rotation.y+=dt;gems[i].position.y=.12+Math.sin(performance.now()*.002+i)*.12}}
+ let dx=(keys.right?1:0)-(keys.left?1:0),dz=(keys.down?1:0)-(keys.up?1:0);const len=Math.hypot(dx,dz)||1;if(started&&!messageOpen&&(dx||dz)){player.position.x+=dx/len*dt*4;player.position.z+=dz/len*dt*4;player.position.x=THREE.MathUtils.clamp(player.position.x,-17,17);player.position.z=THREE.MathUtils.clamp(player.position.z,-12,13);player.rotation.y=Math.atan2(dx,dz);buddy.position.x+=(player.position.x-1.25-buddy.position.x)*Math.min(1,dt*3);buddy.position.z+=(player.position.z+.45-buddy.position.z)*Math.min(1,dt*3);buddy.rotation.y=player.rotation.y}
+ near=null;let best=2.15;for(let i=0;i<memories.length;i++){if(gems[i].userData.got)continue;const d=player.position.distanceTo(memories[i].pos);if(d<best){best=d;near=i}}
+ document.getElementById('hint').textContent=near!==null?'Uma lembrança está ao alcance. Toque em Ação.':'Explore a praça e aproxime-se dos brilhos dourados.';
+ camera.position.x+=(player.position.x-camera.position.x)*dt*2;camera.position.z+=(player.position.z+8-camera.position.z)*dt*2;camera.lookAt(player.position.x,0,player.position.z);
+ renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);const a=innerWidth/innerHeight;camera.left=-8*a;camera.right=8*a;camera.top=8;camera.bottom=-8;camera.updateProjectionMatrix()});
+</script>
+</body></html>
